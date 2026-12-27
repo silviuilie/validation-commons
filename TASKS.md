@@ -10,66 +10,6 @@ notBlank second (notBlank TASKS.md T-020).
 
 ## Active
 
-- [ ] **T-002 validation-api: runtime API and the single aggregating registry** - api
-  - verify: repo: test -f validation-api/src/main/java/eu/pm/validation/ValidatorService.java
-  - verify: repo: test -f validation-api/src/main/java/eu/pm/validation/ValidatorProvider.java
-  - verify: repo: test -f validation-api/src/main/java/eu/pm/validation/ValidatorServiceRegistry.java
-  - verify: repo: grep -q 'type()' validation-api/src/main/java/eu/pm/validation/ValidatorService.java
-  - verify: repo: grep -rq 'combinesValidatorsFromAllProviders' validation-api/src/test/java
-  - verify: repo: grep -rq 'typeWithoutValidatorsGetsNoOp' validation-api/src/test/java
-  - blocked-by: T-001 - needs the module
-  - area: api
-  - added: 2026-12-27 by claude
-  - notes: Package eu.pm.validation, no dependencies at all: this is what
-    the generated code needs at runtime and what users get transitively.
-    Contents:
-    ValidatorService<T> with List<String> validate(T) and Class<T> type()
-    (replaces the type-name string matching, notnull T-009) and no
-    self-registration (notnull T-008);
-    Validator (the per-field check interface, kept from notnull);
-    ValidatorProvider SPI: List<ValidatorService<?>> services(), one per
-    validator library, listed in that library's own static
-    META-INF/services/eu.pm.validation.ValidatorProvider;
-    ValidatorServiceRegistry + DefaultValidatorServiceRegistry: loads all
-    providers once (lazy holder), indexes by type() in a ConcurrentHashMap,
-    and for a type returns one composite ValidatorService that runs every
-    library's validator for it and concatenates the errors; a type with
-    none gets a validator that reports nothing (notnull T-007). Static
-    META-INF/services/eu.pm.validation.ValidatorServiceRegistry here only.
-    No registerAll / KNOWN_VALIDATORS (notnull T-018). Tests:
-    combinesValidatorsFromAllProviders (two test providers, one type),
-    typeWithoutValidatorsGetsNoOp, and concurrent first access.
-
-- [ ] **T-003 validation-processor: shared annotation-processor base extracted from notnull** - processor
-  - verify: repo: test -f validation-processor/src/main/java/eu/pm/validation/processor/ConstraintProcessor.java
-  - verify: repo: grep -rq 'nestedRecord' validation-processor/src/test/java
-  - verify: repo: grep -rq 'staleServiceEntry' validation-processor/src/test/java
-  - verify: repo: ! grep -rq 'new STRawGroupDir(' validation-processor/src/main/java
-  - blocked-by: T-001 - needs the module
-  - blocked-by: T-002 - the generated code implements the API's interfaces
-  - area: processor
-  - added: 2026-12-27 by claude
-  - notes: Package eu.pm.validation.processor; depends on validation-api and
-    ST4. An abstract ConstraintProcessor that a validator subclasses with
-    only: its annotation class, its constraint name (NotNull, NotBlank),
-    its template resource, its service interface name, and an optional
-    per-parameter type check (e.g. notBlank's CharSequence-only). Move from
-    notnull's notNullProcessor (as of commit 2de0f88), unchanged in
-    behaviour: collect() with the constructor-only rule, primitive
-    warning hook, notVisibleReason(), accessor() and accessible(); the
-    message() read via getConstantExpression; declaration-order
-    LinkedHashMaps; nested and default-package naming; services-file
-    writing plus stillValid() stale filtering; error reporting without an
-    element in the last round. Changes while moving: generated class name
-    gets the constraint, Person -> PersonNotNullValidator,
-    Outer.Inner -> Outer_InnerNotNullValidator; each validator writes its
-    own services file META-INF/services/<its service interface>, never a
-    shared one (removes the FilerException when notnull and notBlank run
-    in one build); template loaded with getClass().getResource /
-    the subclass's class loader instead of STRawGroupDir (notnull T-013).
-    Port notnull's NotNullProcessorTest cases as generic tests using a
-    test-only annotation and template.
-
 - [ ] **T-004 Document how a validator bundles validation-processor and ST4 (shade + relocate)** - build
   - verify: repo: grep -q 'relocation' README.md
   - verify: repo: grep -q 'annotationProcessorPaths' README.md
@@ -149,6 +89,66 @@ notBlank second (notBlank TASKS.md T-020).
     "add module file and exports" lands here.
 
 ## Done
+
+- [x] ~~**T-003 validation-processor: shared annotation-processor base extracted from notnull**~~ (2026-12-27) - processor
+  - verify: repo: test -f validation-processor/src/main/java/eu/pm/validation/processor/ConstraintProcessor.java
+  - verify: repo: grep -rq 'nestedRecord' validation-processor/src/test/java
+  - verify: repo: grep -rq 'staleServiceEntry' validation-processor/src/test/java
+  - verify: repo: ! grep -rq 'new STRawGroupDir(' validation-processor/src/main/java
+  - blocked-by: T-001 - needs the module
+  - blocked-by: T-002 - the generated code implements the API's interfaces
+  - area: processor
+  - added: 2026-12-27 by claude
+  - notes: Package eu.pm.validation.processor; depends on validation-api and
+    ST4. An abstract ConstraintProcessor that a validator subclasses with
+    only: its annotation class, its constraint name (NotNull, NotBlank),
+    its template resource, its service interface name, and an optional
+    per-parameter type check (e.g. notBlank's CharSequence-only). Move from
+    notnull's notNullProcessor (as of commit 2de0f88), unchanged in
+    behaviour: collect() with the constructor-only rule, primitive
+    warning hook, notVisibleReason(), accessor() and accessible(); the
+    message() read via getConstantExpression; declaration-order
+    LinkedHashMaps; nested and default-package naming; services-file
+    writing plus stillValid() stale filtering; error reporting without an
+    element in the last round. Changes while moving: generated class name
+    gets the constraint, Person -> PersonNotNullValidator,
+    Outer.Inner -> Outer_InnerNotNullValidator; each validator writes its
+    own services file META-INF/services/<its service interface>, never a
+    shared one (removes the FilerException when notnull and notBlank run
+    in one build); template loaded with getClass().getResource /
+    the subclass's class loader instead of STRawGroupDir (notnull T-013).
+    Port notnull's NotNullProcessorTest cases as generic tests using a
+    test-only annotation and template.
+
+- [x] ~~**T-002 validation-api: runtime API and the single aggregating registry**~~ (2026-12-27) - api
+  - verify: repo: test -f validation-api/src/main/java/eu/pm/validation/ValidatorService.java
+  - verify: repo: test -f validation-api/src/main/java/eu/pm/validation/ValidatorProvider.java
+  - verify: repo: test -f validation-api/src/main/java/eu/pm/validation/ValidatorServiceRegistry.java
+  - verify: repo: grep -q 'type()' validation-api/src/main/java/eu/pm/validation/ValidatorService.java
+  - verify: repo: grep -rq 'combinesValidatorsFromAllProviders' validation-api/src/test/java
+  - verify: repo: grep -rq 'typeWithoutValidatorsGetsNoOp' validation-api/src/test/java
+  - blocked-by: T-001 - needs the module
+  - area: api
+  - added: 2026-12-27 by claude
+  - notes: Package eu.pm.validation, no dependencies at all: this is what
+    the generated code needs at runtime and what users get transitively.
+    Contents:
+    ValidatorService<T> with List<String> validate(T) and Class<T> type()
+    (replaces the type-name string matching, notnull T-009) and no
+    self-registration (notnull T-008);
+    Validator (the per-field check interface, kept from notnull);
+    ValidatorProvider SPI: List<ValidatorService<?>> services(), one per
+    validator library, listed in that library's own static
+    META-INF/services/eu.pm.validation.ValidatorProvider;
+    ValidatorServiceRegistry + DefaultValidatorServiceRegistry: loads all
+    providers once (lazy holder), indexes by type() in a ConcurrentHashMap,
+    and for a type returns one composite ValidatorService that runs every
+    library's validator for it and concatenates the errors; a type with
+    none gets a validator that reports nothing (notnull T-007). Static
+    META-INF/services/eu.pm.validation.ValidatorServiceRegistry here only.
+    No registerAll / KNOWN_VALIDATORS (notnull T-018). Tests:
+    combinesValidatorsFromAllProviders (two test providers, one type),
+    typeWithoutValidatorsGetsNoOp, and concurrent first access.
 
 - [x] ~~**T-001 Scaffold the commons project (multi-module Maven, git, GitLab remote)**~~ (2026-12-27) - build
   - verify: repo: test -f pom.xml
