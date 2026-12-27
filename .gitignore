@@ -1,0 +1,10 @@
+# Maven build output
+target/
+.m2/repository/
+
+# IntelliJ IDEA
+.idea/
+*.iml
+
+# macOS
+.DS_Store

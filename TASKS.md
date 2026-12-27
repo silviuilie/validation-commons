@@ -1,0 +1,172 @@
+# Tasks
+
+> tasks-md v0.1 — format: ~/.claude/skills/tasks/references/spec.md
+
+Shared code for the validator libraries (notnull, notBlank, ...). Each
+validator stays its own artifact that users add by hand; this project is a
+dependency of every validator, never something users add themselves.
+notnull is the first validator moved onto it (notnull TASKS.md T-016),
+notBlank second (notBlank TASKS.md T-020).
+
+## Active
+
+- [ ] **T-002 validation-api: runtime API and the single aggregating registry** - api
+  - verify: repo: test -f validation-api/src/main/java/eu/pm/validation/ValidatorService.java
+  - verify: repo: test -f validation-api/src/main/java/eu/pm/validation/ValidatorProvider.java
+  - verify: repo: test -f validation-api/src/main/java/eu/pm/validation/ValidatorServiceRegistry.java
+  - verify: repo: grep -q 'type()' validation-api/src/main/java/eu/pm/validation/ValidatorService.java
+  - verify: repo: grep -rq 'combinesValidatorsFromAllProviders' validation-api/src/test/java
+  - verify: repo: grep -rq 'typeWithoutValidatorsGetsNoOp' validation-api/src/test/java
+  - blocked-by: T-001 - needs the module
+  - area: api
+  - added: 2026-12-27 by claude
+  - notes: Package eu.pm.validation, no dependencies at all: this is what
+    the generated code needs at runtime and what users get transitively.
+    Contents:
+    ValidatorService<T> with List<String> validate(T) and Class<T> type()
+    (replaces the type-name string matching, notnull T-009) and no
+    self-registration (notnull T-008);
+    Validator (the per-field check interface, kept from notnull);
+    ValidatorProvider SPI: List<ValidatorService<?>> services(), one per
+    validator library, listed in that library's own static
+    META-INF/services/eu.pm.validation.ValidatorProvider;
+    ValidatorServiceRegistry + DefaultValidatorServiceRegistry: loads all
+    providers once (lazy holder), indexes by type() in a ConcurrentHashMap,
+    and for a type returns one composite ValidatorService that runs every
+    library's validator for it and concatenates the errors; a type with
+    none gets a validator that reports nothing (notnull T-007). Static
+    META-INF/services/eu.pm.validation.ValidatorServiceRegistry here only.
+    No registerAll / KNOWN_VALIDATORS (notnull T-018). Tests:
+    combinesValidatorsFromAllProviders (two test providers, one type),
+    typeWithoutValidatorsGetsNoOp, and concurrent first access.
+
+- [ ] **T-003 validation-processor: shared annotation-processor base extracted from notnull** - processor
+  - verify: repo: test -f validation-processor/src/main/java/eu/pm/validation/processor/ConstraintProcessor.java
+  - verify: repo: grep -rq 'nestedRecord' validation-processor/src/test/java
+  - verify: repo: grep -rq 'staleServiceEntry' validation-processor/src/test/java
+  - verify: repo: ! grep -rq 'new STRawGroupDir(' validation-processor/src/main/java
+  - blocked-by: T-001 - needs the module
+  - blocked-by: T-002 - the generated code implements the API's interfaces
+  - area: processor
+  - added: 2026-12-27 by claude
+  - notes: Package eu.pm.validation.processor; depends on validation-api and
+    ST4. An abstract ConstraintProcessor that a validator subclasses with
+    only: its annotation class, its constraint name (NotNull, NotBlank),
+    its template resource, its service interface name, and an optional
+    per-parameter type check (e.g. notBlank's CharSequence-only). Move from
+    notnull's notNullProcessor (as of commit 2de0f88), unchanged in
+    behaviour: collect() with the constructor-only rule, primitive
+    warning hook, notVisibleReason(), accessor() and accessible(); the
+    message() read via getConstantExpression; declaration-order
+    LinkedHashMaps; nested and default-package naming; services-file
+    writing plus stillValid() stale filtering; error reporting without an
+    element in the last round. Changes while moving: generated class name
+    gets the constraint, Person -> PersonNotNullValidator,
+    Outer.Inner -> Outer_InnerNotNullValidator; each validator writes its
+    own services file META-INF/services/<its service interface>, never a
+    shared one (removes the FilerException when notnull and notBlank run
+    in one build); template loaded with getClass().getResource /
+    the subclass's class loader instead of STRawGroupDir (notnull T-013).
+    Port notnull's NotNullProcessorTest cases as generic tests using a
+    test-only annotation and template.
+
+- [ ] **T-004 Document how a validator bundles validation-processor and ST4 (shade + relocate)** - build
+  - verify: repo: grep -q 'relocation' README.md
+  - verify: repo: grep -q 'annotationProcessorPaths' README.md
+  - blocked-by: T-003 - describes the processor module
+  - area: build
+  - added: 2026-12-27 by claude
+  - notes: README section "Writing a validator": depend on validation-api
+    (normal compile dependency, users get it transitively) and on
+    validation-processor + ST4 bundled into the validator jar with
+    maven-shade-plugin, relocated to eu.pm.validation.<validator>.shaded,
+    so (a) nothing compile-time lands on users' runtime class path,
+    (b) users need a single annotationProcessorPaths entry, (c) two
+    validators built against different commons versions can't clash. Give
+    the shade config to copy, and the user-side setup (dependency +
+    annotationProcessorPaths). Check: the shaded jar's
+    META-INF/services/javax.annotation.processing.Processor still names the
+    validator's processor.
+
+- [ ] **T-005 Add GitLab CI and release setup (as in notnull)** - build
+  - verify: repo: test -f .gitlab-ci.yml
+  - verify: repo: test -f .m2/settings.xml
+  - blocked-by: T-001 - needs the project and its GitLab remote
+  - area: build
+  - added: 2026-12-27 by claude
+  - notes: Copy .gitlab-ci.yml and .m2/settings.xml from ../notnull
+    (to-be-continuous maven + semantic-release, gitlab-release job), set
+    distributionManagement to the GitLab package registry for all modules,
+    and CI variables GITLAB_TOKEN, GIT_USER_NAME, GIT_PASSWORD. Validators
+    must be able to resolve commons from that registry: document the
+    <repositories> entry they need.
+
+- [ ] **T-006 Publish the first release (0.1.0)** - release
+  - verify: manual: eu.pm.validation:validation-api and validation-processor 0.1.0 are in the GitLab package registry and resolve from a clean ~/.m2
+  - blocked-by: T-002 - API must be in
+  - blocked-by: T-003 - processor base must be in
+  - blocked-by: T-005 - needs the release pipeline
+  - area: release
+  - added: 2026-12-27 by claude
+  - notes: Until this exists notnull can build against 0.1.0-SNAPSHOT from
+    mvn install. From here on keep validation-api backward compatible
+    within a major version: users get one version of it even when two
+    validators were built against different ones.
+
+## Waiting On
+
+- [ ] **T-007 Integration test: one consumer using notnull and notBlank together** - tests, since 2026-12-27
+  - verify: repo: test -d validation-it
+  - verify: manual: validation-it builds with both validators on annotationProcessorPaths, a record with @notNull and @notBlank fields compiles, and the registry returns both errors in one list
+  - blocked-by: T-006 - needs commons released
+  - area: tests
+  - added: 2026-12-27 by claude
+  - notes: Also waits for both validators to be moved onto commons (notnull
+    T-016, notBlank T-020). A non-deployed module validation-it here (or
+    the scratchpad consumer made permanent): depends on notnull and
+    notblank, both on annotationProcessorPaths, and asserts the combined
+    validator. This is the proof for notnull T-017 / notBlank T-019; run it
+    in CI against the latest validator releases.
+
+## Someday
+
+- [ ] **T-008 Publish a BOM so users align validator and API versions** - build
+  - verify: repo: grep -q 'module.validation-bom./module' pom.xml
+  - area: build
+  - added: 2026-12-27 by claude
+  - notes: validation-bom (packaging pom, dependencyManagement listing
+    validation-api, notnull, notblank at matching versions). Users import
+    it once, then add the validators they want without versions. Worth it
+    once there are two validators released on commons.
+
+- [ ] **T-009 Add module-info.java to the API (JPMS)** - api
+  - verify: repo: test -f validation-api/src/main/java/module-info.java
+  - area: api
+  - added: 2026-12-27 by claude
+  - notes: module eu.pm.validation.api exports eu.pm.validation, uses
+    ValidatorProvider. Possible only after validators moved out of package
+    eu.pm.validation (no split package). The old processor javadoc TODO
+    "add module file and exports" lands here.
+
+## Done
+
+- [x] ~~**T-001 Scaffold the commons project (multi-module Maven, git, GitLab remote)**~~ (2026-12-27) - build
+  - verify: repo: test -f pom.xml
+  - verify: repo: grep -q 'packaging.pom./packaging' pom.xml
+  - verify: repo: grep -q 'module.validation-api./module' pom.xml
+  - verify: repo: grep -q 'module.validation-processor./module' pom.xml
+  - verify: repo: test -d .git
+  - verify: repo: git remote get-url origin
+  - area: build
+  - added: 2026-12-27 by claude
+  - notes: Parent pom eu.pm.validation:validation-commons (packaging pom,
+    version 0.1.0-SNAPSHOT) with modules validation-api and
+    validation-processor, released together with one version. Set
+    maven.compiler.release 25, UTF-8, pinned maven-compiler-plugin 3.15.0
+    and maven-surefire-plugin 3.5.4, junit-jupiter + compile-testing for
+    tests (as in notnull). .gitignore: target/, .idea/, *.iml, .DS_Store,
+    .m2/repository/. Create the GitLab project (e.g.
+    gitlab.com/mt4321138/validation/commons) and set origin; <scm> and
+    <url> in the pom pointing there.
+
+## Runners
