@@ -350,9 +350,9 @@ public abstract class ConstraintProcessor extends AbstractProcessor {
         String validatorName = target.validatorName(constraintName);
 
         ST template = new ST(TEMPLATE, '$', '$');
-        if (!target.packageName().isEmpty()) {   // the default package has no package line
-            template.add("package", target.packageName());
-        }
+        // the default package has no package line; null still defines the attribute,
+        // otherwise ST4 prints "attribute package isn't defined" to the user's build
+        template.add("package", target.packageName().isEmpty() ? null : target.packageName());
         template.add("processor", getClass().getName());
         template.add("className", target.className());
         template.add("validatorName", validatorName);

@@ -10,24 +10,6 @@ notBlank second (notBlank TASKS.md T-020).
 
 ## Active
 
-- [ ] **T-004 Document how a validator bundles validation-processor and ST4 (shade + relocate)** - build
-  - verify: repo: grep -q 'relocation' README.md
-  - verify: repo: grep -q 'annotationProcessorPaths' README.md
-  - blocked-by: T-003 - describes the processor module
-  - area: build
-  - added: 2026-12-27 by claude
-  - notes: README section "Writing a validator": depend on validation-api
-    (normal compile dependency, users get it transitively) and on
-    validation-processor + ST4 bundled into the validator jar with
-    maven-shade-plugin, relocated to eu.pm.validation.<validator>.shaded,
-    so (a) nothing compile-time lands on users' runtime class path,
-    (b) users need a single annotationProcessorPaths entry, (c) two
-    validators built against different commons versions can't clash. Give
-    the shade config to copy, and the user-side setup (dependency +
-    annotationProcessorPaths). Check: the shaded jar's
-    META-INF/services/javax.annotation.processing.Processor still names the
-    validator's processor.
-
 - [ ] **T-005 Add GitLab CI and release setup (as in notnull)** - build
   - verify: repo: test -f .gitlab-ci.yml
   - verify: repo: test -f .m2/settings.xml
@@ -89,6 +71,24 @@ notBlank second (notBlank TASKS.md T-020).
     "add module file and exports" lands here.
 
 ## Done
+
+- [x] ~~**T-004 Document how a validator bundles validation-processor and ST4 (shade + relocate)**~~ (2026-12-27) - build
+  - verify: repo: grep -q 'relocation' README.md
+  - verify: repo: grep -q 'annotationProcessorPaths' README.md
+  - blocked-by: T-003 - describes the processor module
+  - area: build
+  - added: 2026-12-27 by claude
+  - notes: README section "Writing a validator": depend on validation-api
+    (normal compile dependency, users get it transitively) and on
+    validation-processor + ST4 bundled into the validator jar with
+    maven-shade-plugin, relocated to eu.pm.validation.<validator>.shaded,
+    so (a) nothing compile-time lands on users' runtime class path,
+    (b) users need a single annotationProcessorPaths entry, (c) two
+    validators built against different commons versions can't clash. Give
+    the shade config to copy, and the user-side setup (dependency +
+    annotationProcessorPaths). Check: the shaded jar's
+    META-INF/services/javax.annotation.processing.Processor still names the
+    validator's processor.
 
 - [x] ~~**T-003 validation-processor: shared annotation-processor base extracted from notnull**~~ (2026-12-27) - processor
   - verify: repo: test -f validation-processor/src/main/java/eu/pm/validation/processor/ConstraintProcessor.java

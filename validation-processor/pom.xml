@@ -11,8 +11,8 @@
 
     <!--
     Shared annotation-processor base (ConstraintProcessor). Compile time only: each
-    validator bundles it, with ST4, into its own jar (shaded and relocated), so it
-    never reaches users' runtime class path.
+    validator bundles it, with ST4, into its own jar (shaded and relocated), so it is
+    not a dependency of users' builds; see README "Writing a validator".
     -->
     <artifactId>validation-processor</artifactId>
 
