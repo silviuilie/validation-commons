@@ -210,9 +210,6 @@ pom, and users of the validator add it the same way:
 </repositories>
 ```
 
-Release commons before a validator that depends on it: `mvn release:prepare`
-refuses `-SNAPSHOT` dependencies.
-
 ### What users add
 
 ```xml
@@ -243,18 +240,6 @@ Since JDK 23 javac doesn't run processors found on the class path, so the
 `annotationProcessorPaths` entry is required (without Maven:
 `javac --processor-path xyz.jar:validation-api.jar`).
 
-## Build
+## Contributing
 
-```
-mvn install
-```
-
-Needs JDK 25.
-
-## Release
-
-As in notNull (`.gitlab-ci.yml`): semantic-release works out the next version
-from conventional commits on `main`; the manual `mvn-release` job releases it
-(parent and both modules get the same version, tag = version), the tag
-pipeline deploys the jars to the package registry and creates the GitLab
-release. CI variables needed: `GITLAB_TOKEN`, `GIT_USER_NAME`, `GIT_PASSWORD`.
+Building, commit messages and releases: see [CONTRIBUTING.md](CONTRIBUTING.md).
