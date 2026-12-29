@@ -10,19 +10,6 @@ notBlank second (notBlank TASKS.md T-020).
 
 ## Active
 
-- [ ] **T-005 Add GitLab CI and release setup (as in notnull)** - build
-  - verify: repo: test -f .gitlab-ci.yml
-  - verify: repo: test -f .m2/settings.xml
-  - blocked-by: T-001 - needs the project and its GitLab remote
-  - area: build
-  - added: 2026-12-27 by claude
-  - notes: Copy .gitlab-ci.yml and .m2/settings.xml from ../notnull
-    (to-be-continuous maven + semantic-release, gitlab-release job), set
-    distributionManagement to the GitLab package registry for all modules,
-    and CI variables GITLAB_TOKEN, GIT_USER_NAME, GIT_PASSWORD. Validators
-    must be able to resolve commons from that registry: document the
-    <repositories> entry they need.
-
 - [ ] **T-006 Publish the first release (0.1.0)** - release
   - verify: manual: eu.pm.validation:validation-api and validation-processor 0.1.0 are in the GitLab package registry and resolve from a clean ~/.m2
   - blocked-by: T-002 - API must be in
@@ -71,6 +58,19 @@ notBlank second (notBlank TASKS.md T-020).
     "add module file and exports" lands here.
 
 ## Done
+
+- [x] ~~**T-005 Add GitLab CI and release setup (as in notnull)**~~ (2026-12-28) - build
+  - verify: repo: test -f .gitlab-ci.yml
+  - verify: repo: test -f .m2/settings.xml
+  - blocked-by: T-001 - needs the project and its GitLab remote
+  - area: build
+  - added: 2026-12-27 by claude
+  - notes: Copy .gitlab-ci.yml and .m2/settings.xml from ../notnull
+    (to-be-continuous maven + semantic-release, gitlab-release job), set
+    distributionManagement to the GitLab package registry for all modules,
+    and CI variables GITLAB_TOKEN, GIT_USER_NAME, GIT_PASSWORD. Validators
+    must be able to resolve commons from that registry: document the
+    <repositories> entry they need.
 
 - [x] ~~**T-004 Document how a validator bundles validation-processor and ST4 (shade + relocate)**~~ (2026-12-27) - build
   - verify: repo: grep -q 'relocation' README.md

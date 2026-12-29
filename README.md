@@ -190,6 +190,26 @@ unzip -p target/xyz-*.jar META-INF/services/javax.annotation.processing.Processo
                                            # still eu.pm.validation.xyz.xyzProcessor
 ```
 
+### Where commons comes from
+
+Releases and snapshots of commons are published to this project's GitLab
+package registry. The `mt4321138/validation` group's endpoint serves the
+packages of every project in the group (commons and the validators), and the
+group is public, so no token is needed to read it. Add it to the validator's
+pom, and users of the validator add it the same way:
+
+```xml
+<repositories>
+    <repository>
+        <id>gitlab-validation</id>
+        <url>https://gitlab.com/api/v4/groups/121471238/-/packages/maven</url>
+    </repository>
+</repositories>
+```
+
+Release commons before a validator that depends on it: `mvn release:prepare`
+refuses `-SNAPSHOT` dependencies.
+
 ### What users add
 
 ```xml
@@ -227,3 +247,11 @@ mvn install
 ```
 
 Needs JDK 25.
+
+## Release
+
+As in notnull (`.gitlab-ci.yml`): semantic-release works out the next version
+from conventional commits on `main`; the manual `mvn-release` job releases it
+(parent and both modules get the same version, tag = version), the tag
+pipeline deploys the jars to the package registry and creates the GitLab
+release. CI variables needed: `GITLAB_TOKEN`, `GIT_USER_NAME`, `GIT_PASSWORD`.
