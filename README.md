@@ -33,7 +33,7 @@ declared by hand, e.g. for notnull:
 ```java
 module my.app {
     requires eu.pm.validation;
-    requires notnull;   // automatic module
+    requires eu.pm.validation.notnull;   // automatic module (Automatic-Module-Name)
     provides eu.pm.validation.notnull.NotNullValidatorService
             with my.app.PersonNotNullValidator;
 }
@@ -255,7 +255,7 @@ refuses `-SNAPSHOT` dependencies.
 
 Since JDK 23 javac doesn't run processors found on the class path, so the
 `annotationProcessorPaths` entry is required (without Maven:
-`javac --processor-path xyz.jar`).
+`javac --processor-path xyz.jar:validation-api.jar`).
 
 ## Build
 

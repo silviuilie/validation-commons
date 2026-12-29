@@ -10,6 +10,11 @@ notBlank second (notBlank TASKS.md T-020).
 
 ## Active
 
+- [ ] **T-010 Pass the annotation's own values (min, max, regexp, ...) to the check** - processor
+  - verify: repo: grep -rq 'annotationValuesReachTheCheck' validation-processor/src/test/java
+  - notes: ConstraintProcessor only passes message() to the validator, so constraints with parameters (size, min, max, pattern) can't be built on it. Read the annotation's other elements, defaults included, and emit them as constants in the generated code, e.g. as extra arguments of validate(value, name, message, ...) or of the check's constructor. Keep validators without parameters (notnull, notBlank) working unchanged. Test name: annotationValuesReachTheCheck. Needed before size/min/max/pattern; notEmpty doesn't need it.
+  - added: 2026-12-29 by claude
+
 ## Waiting On
 
 - [ ] **T-007 Integration test: one consumer using notnull and notBlank together** - tests, since 2026-12-27
