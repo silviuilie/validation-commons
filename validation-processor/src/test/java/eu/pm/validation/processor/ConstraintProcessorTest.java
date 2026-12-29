@@ -37,6 +37,7 @@ import static com.google.testing.compile.Compiler.javac;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -95,6 +96,23 @@ class ConstraintProcessorTest {
                 validator.validate(newRecord(classes, "demo.Person", null, null, "street")));
         assertEquals(List.of(),
                 validator.validate(newRecord(classes, "demo.Person", "Ada", null, "street")));
+    }
+
+    /** The errors are a report: callers can't change them, with or without errors. */
+    @Test
+    void resultIsReadOnly() throws Exception {
+        Compilation compilation = compile(PERSON);
+        assertThat(compilation).succeeded();
+        ClassLoader classes = classLoader(compilation);
+        ValidatorService<Object> validator = validator(classes, "demo.PersonCheckedValidator");
+
+        for (Object person : List.of(
+                newRecord(classes, "demo.Person", "Ada", null, "street"),
+                newRecord(classes, "demo.Person", null, null, "street"),
+                newRecord(classes, "demo.Person", null, null, null))) {
+            List<String> errors = validator.validate(person);
+            assertThrows(UnsupportedOperationException.class, () -> errors.add("mine"), errors::toString);
+        }
     }
 
     /** Two classes with the same simple name must not share their field lists. */

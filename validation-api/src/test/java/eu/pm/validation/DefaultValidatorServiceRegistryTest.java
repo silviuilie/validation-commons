@@ -64,6 +64,21 @@ class DefaultValidatorServiceRegistryTest {
         assertEquals(List.of(), person.validate(new Person("Ada", "ada@example.org")));
     }
 
+    /** The errors are a report: callers can't change them, whether there are none, some, or no validator at all. */
+    @Test
+    void resultIsReadOnly() {
+        ValidatorServiceRegistry registry = new DefaultValidatorServiceRegistry(List.of(NOT_NULL, NOT_BLANK));
+        ValidatorService<Person> person = registry.getValidatorService(Person.class);
+
+        for (List<String> errors : List.of(
+                person.validate(new Person("Ada", "ada@example.org")),
+                person.validate(new Person(null, "ada@example.org")),
+                person.validate(new Person(null, null)),
+                registry.getValidatorService(String.class).validate("anything"))) {
+            assertThrows(UnsupportedOperationException.class, () -> errors.add("mine"), errors::toString);
+        }
+    }
+
     @Test
     void otherTypesAreNotMixedIn() {
         ValidatorServiceRegistry registry = new DefaultValidatorServiceRegistry(List.of(NOT_NULL, NOT_BLANK));

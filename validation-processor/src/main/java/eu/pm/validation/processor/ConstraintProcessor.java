@@ -87,8 +87,19 @@ public abstract class ConstraintProcessor extends AbstractProcessor {
 
                 @Override
                 public java.util.List<String> validate(%3$s object) {
-                    java.util.List<String> errors = new java.util.ArrayList<>();
+                    java.util.List<String> errors = null; // created by the first error
             %7$s
+                    return errors == null ? java.util.List.of() : java.util.Collections.unmodifiableList(errors);
+                }
+
+                private static java.util.List<String> add(java.util.List<String> errors, java.util.List<String> found) {
+                    if (found.isEmpty()) {
+                        return errors;
+                    }
+                    if (errors == null) {
+                        errors = new java.util.ArrayList<>();
+                    }
+                    errors.addAll(found);
                     return errors;
                 }
 
@@ -101,7 +112,7 @@ public abstract class ConstraintProcessor extends AbstractProcessor {
 
     /** One field's check: %1$s accessor, %2$s name, %3$s message literal. */
     private static final String FIELD_TEMPLATE = """
-                    errors.addAll(check.validate(object.%1$s, "%2$s", %3$s));
+                    errors = add(errors, check.validate(object.%1$s, "%2$s", %3$s));
             """;
 
     private final String annotation;

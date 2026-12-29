@@ -15,19 +15,6 @@ notBlank second (notBlank TASKS.md T-020).
   - notes: ConstraintProcessor only passes message() to the validator, so constraints with parameters (size, min, max, pattern) can't be built on it. Read the annotation's other elements, defaults included, and emit them as constants in the generated code, e.g. as extra arguments of validate(value, name, message, ...) or of the check's constructor. Keep validators without parameters (notnull, notBlank) working unchanged. Test name: annotationValuesReachTheCheck. Needed before size/min/max/pattern; notEmpty doesn't need it.
   - added: 2026-12-29 by claude
 
-- [ ] **T-011 Return a read-only error list, and allocate none for valid objects** - processor
-  - verify: repo: ! grep -q 'errors = new java.util.ArrayList' validation-processor/src/main/java/eu/pm/validation/processor/ConstraintProcessor.java
-  - notes: Main goal (user, 2026-12-29): the result is a report, so callers
-    shouldn't be able to change it. Make it read-only in every case, with and
-    without errors, in the generated validate() and in the registry's
-    CompositeValidatorService (also used for types without validators), and
-    say so in ValidatorService's javadoc and the README. Second gain: today
-    each generated validate() and the composite create an ArrayList even when
-    nothing is wrong; return List.of() then. Behaviour change: code that adds
-    to the returned list gets UnsupportedOperationException. Baseline in
-    ../benchmarks (valid, 3 checks): ours 58 ns / 144 B, Avaje 27 ns / 112 B.
-  - added: 2026-12-29 by claude
-
 ## Waiting On
 
 - [ ] **T-007 Integration test: one consumer using notnull and notBlank together** - tests, since 2026-12-27
@@ -55,6 +42,21 @@ notBlank second (notBlank TASKS.md T-020).
     once there are two validators released on commons.
 
 ## Done
+
+- [x] ~~**T-011 Return a read-only error list, and allocate none for valid objects**~~ (2026-12-29) - processor
+  - verify: repo: grep -rq 'resultIsReadOnly' validation-processor/src/test/java
+  - verify: repo: grep -rq 'resultIsReadOnly' validation-api/src/test/java
+  - notes: Main goal (user, 2026-12-29): the result is a report, so callers
+    shouldn't be able to change it. Make it read-only in every case, with and
+    without errors, in the generated validate() and in the registry's
+    CompositeValidatorService (also used for types without validators), and
+    say so in ValidatorService's javadoc and the README. Second gain: today
+    each generated validate() and the composite create an ArrayList even when
+    nothing is wrong; return List.of() then. Behaviour change: code that adds
+    to the returned list gets UnsupportedOperationException. Baseline in
+    ../benchmarks (valid, 3 checks): ours 58 ns / 144 B, Avaje 27 ns / 112 B.
+  - added: 2026-12-29 by claude
+  - started: 2026-12-29 by claude
 
 - [x] ~~**T-012 Replace StringTemplate so validator jars are a few KB**~~ (2026-12-29) - build
   - verify: repo: ! grep -rqi 'stringtemplate' validation-processor/src

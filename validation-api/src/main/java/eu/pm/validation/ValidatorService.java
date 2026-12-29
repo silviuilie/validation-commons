@@ -13,7 +13,9 @@ import java.util.List;
 public interface ValidatorService<T> {
 
     /**
-     * @return the errors found in {@code object}, empty if it is valid
+     * @return the errors found in {@code object}, empty if it is valid; a
+     * read-only list (adding to it throws {@link UnsupportedOperationException}).
+     * Implementations must not return a modifiable one
      */
     List<String> validate(T object);
 

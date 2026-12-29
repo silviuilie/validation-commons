@@ -22,6 +22,9 @@ ValidatorServiceRegistry.get()
         .validate(person);   // errors from every validator on Person's fields
 ```
 
+The result is a report: a read-only list, empty if the object is valid. To add
+your own messages, copy it first (`new ArrayList<>(errors)`).
+
 ### On the module path (JPMS)
 
 `validation-api` is the module `eu.pm.validation`; on the class path nothing

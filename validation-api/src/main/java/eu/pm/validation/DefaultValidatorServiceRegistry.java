@@ -1,6 +1,7 @@
 package eu.pm.validation;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -78,11 +79,17 @@ public class DefaultValidatorServiceRegistry implements ValidatorServiceRegistry
 
         @Override
         public List<String> validate(T object) {
-            List<String> errors = new ArrayList<>();
+            List<String> errors = null; // created by the first error
             for (ValidatorService<T> service : services) {
-                errors.addAll(service.validate(object));
+                List<String> found = service.validate(object);
+                if (!found.isEmpty()) {
+                    if (errors == null) {
+                        errors = new ArrayList<>();
+                    }
+                    errors.addAll(found);
+                }
             }
-            return errors;
+            return errors == null ? List.of() : Collections.unmodifiableList(errors);
         }
     }
 
