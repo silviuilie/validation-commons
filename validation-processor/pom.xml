@@ -11,7 +11,7 @@
 
     <!--
     Shared annotation-processor base (ConstraintProcessor). Compile time only: each
-    validator bundles it, with ST4, into its own jar (shaded and relocated), so it is
+    validator bundles it into its own jar (shaded and relocated), so it is
     not a dependency of users' builds; see README "Writing a validator".
     -->
     <artifactId>validation-processor</artifactId>
@@ -20,10 +20,6 @@
         <dependency>
             <groupId>eu.pm.validation</groupId>
             <artifactId>validation-api</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.antlr</groupId>
-            <artifactId>ST4</artifactId>
         </dependency>
         <dependency>
             <groupId>com.google.testing.compile</groupId>

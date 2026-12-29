@@ -25,7 +25,6 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.release>25</maven.compiler.release>
 
-        <st4.version>4.3.4</st4.version>
         <junit.version>5.13.1</junit.version>
         <compile-testing.version>0.21.0</compile-testing.version>
     </properties>
@@ -55,11 +54,6 @@
                 <groupId>eu.pm.validation</groupId>
                 <artifactId>validation-api</artifactId>
                 <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>org.antlr</groupId>
-                <artifactId>ST4</artifactId>
-                <version>${st4.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.junit.jupiter</groupId>

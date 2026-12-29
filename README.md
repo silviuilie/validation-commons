@@ -115,14 +115,14 @@ is in `target/classes` before the processor is compiled):
 </plugin>
 ```
 
-Bundle `validation-processor` and its template engine (ST4, antlr-runtime)
-into the validator's jar with maven-shade-plugin, relocated under the
-validator's package. Then:
+Bundle `validation-processor` (14 KB, no dependencies of its own) into the
+validator's jar with maven-shade-plugin, relocated under the validator's
+package. Then:
 
 - users add **one** `annotationProcessorPaths` entry, the validator itself;
-- the installed pom no longer lists ST4 or `validation-processor`, so they don't
-  reach users' class path as dependencies (the relocated copies inside the jar
-  are never loaded at runtime);
+- the installed pom no longer lists `validation-processor`, so it doesn't reach
+  users' class path as a dependency (the relocated copy inside the jar is never
+  loaded at runtime);
 - two validators built on different commons versions can't clash, each has its
   own copy under its own package.
 
@@ -154,8 +154,6 @@ validator's package. Then:
                 <artifactSet>
                     <includes>
                         <include>eu.pm.validation:validation-processor</include>
-                        <include>org.antlr:ST4</include>
-                        <include>org.antlr:antlr-runtime</include>
                     </includes>
                 </artifactSet>
                 <relocations>
@@ -163,24 +161,9 @@ validator's package. Then:
                         <pattern>eu.pm.validation.processor</pattern>
                         <shadedPattern>eu.pm.validation.xyz.shaded.processor</shadedPattern>
                     </relocation>
-                    <relocation>
-                        <pattern>org.stringtemplate</pattern>
-                        <shadedPattern>eu.pm.validation.xyz.shaded.org.stringtemplate</shadedPattern>
-                    </relocation>
-                    <relocation>
-                        <pattern>org.antlr</pattern>
-                        <shadedPattern>eu.pm.validation.xyz.shaded.org.antlr</shadedPattern>
-                    </relocation>
                 </relocations>
                 <filters>
-                    <!-- the bundled jars' metadata; the validator's own stays -->
-                    <filter>
-                        <artifact>org.antlr:*</artifact>
-                        <excludes>
-                            <exclude>META-INF/MANIFEST.MF</exclude>
-                            <exclude>META-INF/maven/**</exclude>
-                        </excludes>
-                    </filter>
+                    <!-- the bundled jar's metadata; the validator's own stays -->
                     <filter>
                         <artifact>eu.pm.validation:validation-processor</artifact>
                         <excludes>
