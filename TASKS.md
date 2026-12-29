@@ -36,7 +36,9 @@ notBlank second (notBlank TASKS.md T-020).
     it once, then add the validators they want without versions. Worth it
     once there are two validators released on commons.
 
-- [ ] **T-009 Add module-info.java to the API (JPMS)** - api
+## Done
+
+- [x] ~~**T-009 Add module-info.java to the API (JPMS)**~~ (2026-12-29) - api
   - verify: repo: test -f validation-api/src/main/java/module-info.java
   - area: api
   - added: 2026-12-27 by claude
@@ -44,8 +46,7 @@ notBlank second (notBlank TASKS.md T-020).
     ValidatorProvider. Possible only after validators moved out of package
     eu.pm.validation (no split package). The old processor javadoc TODO
     "add module file and exports" lands here.
-
-## Done
+  - started: 2026-12-29 by claude
 
 - [x] ~~**T-006 Publish the first release (0.1.0)**~~ (2026-12-29) - release
   - verify: manual: eu.pm.validation:validation-api and validation-processor 0.1.0 are in the GitLab package registry and resolve from a clean ~/.m2

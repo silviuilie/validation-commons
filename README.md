@@ -22,6 +22,23 @@ ValidatorServiceRegistry.get()
         .validate(person);   // errors from every validator on Person's fields
 ```
 
+### On the module path (JPMS)
+
+`validation-api` is the module `eu.pm.validation`; on the class path nothing
+changes. In a modular application, `requires eu.pm.validation;` and the
+validator jars (automatic modules) on the module path. A named module ignores
+`META-INF/services` files, so the validators generated into it must be
+declared by hand, e.g. for notnull:
+
+```java
+module my.app {
+    requires eu.pm.validation;
+    requires notnull;   // automatic module
+    provides eu.pm.validation.notnull.NotNullValidatorService
+            with my.app.PersonNotNullValidator;
+}
+```
+
 ## Writing a validator
 
 [notnull](https://gitlab.com/mt4321138/validation/notnull) is the reference;
