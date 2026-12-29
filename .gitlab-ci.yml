@@ -3,6 +3,9 @@ include:
     inputs:
       image: maven:3.9.11-eclipse-temurin-25-noble
       deploy-enabled: true
+      # between releases the modules' own parent is a SNAPSHOT, which this check rejects;
+      # mvn-release refuses snapshot dependencies anyway
+      mvn-forbid-snapshot-dependencies-disabled: true
   # semantic-release computes the next semver from conventional commits (feat: -> minor,
   # fix: -> patch, feat!/BREAKING CHANGE -> major; chore:/doc:/build: alone -> no release). Only
   # its info job runs: the manual mvn-release job on main then releases that version
