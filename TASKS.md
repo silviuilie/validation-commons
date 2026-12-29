@@ -37,7 +37,7 @@ notBlank second (notBlank TASKS.md T-020).
   - area: build
   - added: 2026-12-27 by claude
   - notes: validation-bom (packaging pom, dependencyManagement listing
-    validation-api, notnull, notblank at matching versions). Users import
+    validation-api, notNull, notBlank, notEmpty at matching versions). Users import
     it once, then add the validators they want without versions. Worth it
     once there are two validators released on commons.
 

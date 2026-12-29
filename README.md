@@ -1,7 +1,7 @@
 # validation commons
 
 Shared code for the `eu.pm.validation` validators, such as
-[notnull](https://gitlab.com/mt4321138/validation/notnull) and
+[notNull](https://gitlab.com/mt4321138/validation/notnull) and
 [notBlank](https://gitlab.com/mt4321138/validation/notblank).
 
 Each validator is its own artifact: add the ones you want to your project. You
@@ -28,7 +28,7 @@ ValidatorServiceRegistry.get()
 changes. In a modular application, `requires eu.pm.validation;` and the
 validator jars (automatic modules) on the module path. A named module ignores
 `META-INF/services` files, so the validators generated into it must be
-declared by hand, e.g. for notnull:
+declared by hand, e.g. for notNull:
 
 ```java
 module my.app {
@@ -41,7 +41,7 @@ module my.app {
 
 ## Writing a validator
 
-[notnull](https://gitlab.com/mt4321138/validation/notnull) is the reference;
+[notNull](https://gitlab.com/mt4321138/validation/notnull) is the reference;
 below, `xyz` stands for the validator's name. A validator is one jar with
 five small classes, in its own package (`eu.pm.validation.xyz`; package
 `eu.pm.validation` belongs to `validation-api`):
@@ -267,7 +267,7 @@ Needs JDK 25.
 
 ## Release
 
-As in notnull (`.gitlab-ci.yml`): semantic-release works out the next version
+As in notNull (`.gitlab-ci.yml`): semantic-release works out the next version
 from conventional commits on `main`; the manual `mvn-release` job releases it
 (parent and both modules get the same version, tag = version), the tag
 pipeline deploys the jars to the package registry and creates the GitLab

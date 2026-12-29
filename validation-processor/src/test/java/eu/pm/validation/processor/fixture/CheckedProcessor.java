@@ -4,7 +4,7 @@ import eu.pm.validation.processor.ConstraintProcessor;
 
 import javax.lang.model.element.VariableElement;
 
-/** Processor of the {@link Checked} test constraint; warns on primitives, as notnull does. */
+/** Processor of the {@link Checked} test constraint; warns on primitives, as notNull does. */
 public class CheckedProcessor extends ConstraintProcessor {
 
     public CheckedProcessor() {

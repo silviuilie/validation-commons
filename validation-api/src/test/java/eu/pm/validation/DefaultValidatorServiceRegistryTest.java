@@ -42,7 +42,7 @@ class DefaultValidatorServiceRegistryTest {
         };
     }
 
-    // like a notnull library and a notblank library, both with a validator for Person
+    // like a notNull library and a notblank library, both with a validator for Person
     private static final ValidatorProvider NOT_NULL = provider(
             service(Person.class, p -> p.name() == null ? List.of("name must not be null") : List.of()),
             service(Address.class, a -> a.street() == null ? List.of("street must not be null") : List.of()));

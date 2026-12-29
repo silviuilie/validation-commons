@@ -41,10 +41,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Runs {@link ConstraintProcessor}, through the test constraints {@code @Checked}
- * (null check, like notnull) and {@code @Filled} (blank check, like notBlank), on
+ * (null check, like notNull) and {@code @Filled} (blank check, like notBlank), on
  * in-memory sources, and checks the generated validators, the services files and,
  * by loading the compiled classes, what the validators report.
- * Ported from notnull's NotNullProcessorTest (commit 2de0f88).
+ * Ported from notNull's NotNullProcessorTest (commit 2de0f88).
  */
 class ConstraintProcessorTest {
 
