@@ -10,7 +10,7 @@
     -->
     <groupId>eu.pm.validation</groupId>
     <artifactId>validation-commons</artifactId>
-    <version>0.1.0</version>
+    <version>0.1.1-SNAPSHOT</version>
     <packaging>pom</packaging>
     <url>https://gitlab.com/mt4321138/validation/commons</url>
 

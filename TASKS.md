@@ -10,18 +10,6 @@ notBlank second (notBlank TASKS.md T-020).
 
 ## Active
 
-- [ ] **T-006 Publish the first release (0.1.0)** - release
-  - verify: manual: eu.pm.validation:validation-api and validation-processor 0.1.0 are in the GitLab package registry and resolve from a clean ~/.m2
-  - blocked-by: T-002 - API must be in
-  - blocked-by: T-003 - processor base must be in
-  - blocked-by: T-005 - needs the release pipeline
-  - area: release
-  - added: 2026-12-27 by claude
-  - notes: Until this exists notnull can build against 0.1.0-SNAPSHOT from
-    mvn install. From here on keep validation-api backward compatible
-    within a major version: users get one version of it even when two
-    validators were built against different ones.
-
 ## Waiting On
 
 - [ ] **T-007 Integration test: one consumer using notnull and notBlank together** - tests, since 2026-12-27
@@ -58,6 +46,19 @@ notBlank second (notBlank TASKS.md T-020).
     "add module file and exports" lands here.
 
 ## Done
+
+- [x] ~~**T-006 Publish the first release (0.1.0)**~~ (2026-12-29) - release
+  - verify: manual: eu.pm.validation:validation-api and validation-processor 0.1.0 are in the GitLab package registry and resolve from a clean ~/.m2
+  - blocked-by: T-002 - API must be in
+  - blocked-by: T-003 - processor base must be in
+  - blocked-by: T-005 - needs the release pipeline
+  - area: release
+  - added: 2026-12-27 by claude
+  - notes: Until this exists notnull can build against 0.1.0-SNAPSHOT from
+    mvn install. From here on keep validation-api backward compatible
+    within a major version: users get one version of it even when two
+    validators were built against different ones.
+  - confirmed: manual by user 2026-12-29
 
 - [x] ~~**T-005 Add GitLab CI and release setup (as in notnull)**~~ (2026-12-28) - build
   - verify: repo: test -f .gitlab-ci.yml
