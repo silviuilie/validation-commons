@@ -15,17 +15,20 @@ import javax.lang.model.element.Modifier;
 import javax.lang.model.element.Name;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.element.VariableElement;
+import javax.lang.model.type.ArrayType;
 import javax.lang.model.type.DeclaredType;
 import javax.lang.model.type.TypeKind;
 import javax.lang.model.type.TypeMirror;
 import javax.lang.model.util.ElementFilter;
 import javax.lang.model.util.Elements;
+import javax.lang.model.util.Types;
 import javax.tools.Diagnostic;
 import javax.tools.FileObject;
 import javax.tools.StandardLocation;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.Writer;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -61,8 +64,13 @@ import java.util.stream.Collectors;
  *     <li>the annotation has {@code String message()}; its value is passed to the check;</li>
  *     <li>the service interface is generic in the validated type and extends
  *     {@code eu.pm.validation.ValidatorService<T>};</li>
- *     <li>the check class is public, has a public no-argument constructor and a
- *     method {@code List<String> validate(Object value, String name, String message)}.</li>
+ *     <li>the check class is public and has a method
+ *     {@code List<String> validate(Object value, String name, String message)};</li>
+ *     <li>its public constructor takes the annotation's other elements, in the order the
+ *     annotation declares them: {@code (int min, int max)} for an annotation with
+ *     {@code min()}, {@code max()} and {@code message()}, nothing if it has only
+ *     {@code message()}. The generated validator creates one check per set of values and
+ *     shares it between fields and threads, so the check must not change after that.</li>
  * </ul>
  * Each library writes its own services file, so several validator libraries
  * can run in the same build.
@@ -73,8 +81,8 @@ public abstract class ConstraintProcessor extends AbstractProcessor {
 
     /**
      * The generated validator, for {@link String#formatted}: %1$s package line, %2$s processor,
-     * %3$s validated type, %4$s validator name, %5$s service interface, %6$s check class,
-     * %7$s one {@link #FIELD_TEMPLATE} per field. Names are fully qualified so the generated
+     * %3$s validated type, %4$s validator name, %5$s service interface, %6$s one
+     * {@link #CHECK_TEMPLATE} per set of values, %7$s one {@link #FIELD_TEMPLATE} per field. Names are fully qualified so the generated
      * code needs no imports that could clash with the user's types.
      */
     private static final String TEMPLATE = """
@@ -83,8 +91,7 @@ public abstract class ConstraintProcessor extends AbstractProcessor {
              */
             public final class %4$s implements %5$s<%3$s> {
 
-                private final %6$s check = new %6$s();
-
+            %6$s
                 @Override
                 public java.util.List<String> validate(%3$s object) {
                     java.util.List<String> errors = null; // created by the first error
@@ -110,9 +117,14 @@ public abstract class ConstraintProcessor extends AbstractProcessor {
             }
             """;
 
-    /** One field's check: %1$s accessor, %2$s name, %3$s message literal. */
+    /** A check: %1$s its class, %2$s its name, %3$s constructor arguments. */
+    private static final String CHECK_TEMPLATE = """
+                private final %1$s %2$s = new %1$s(%3$s);
+            """;
+
+    /** One field's check: %1$s accessor, %2$s name, %3$s message literal, %4$s the check's name. */
     private static final String FIELD_TEMPLATE = """
-                    errors = add(errors, check.validate(object.%1$s, "%2$s", %3$s));
+                    errors = add(errors, %4$s.validate(object.%1$s, "%2$s", %3$s));
             """;
 
     private final String annotation;
@@ -123,6 +135,7 @@ public abstract class ConstraintProcessor extends AbstractProcessor {
     private Filer filer;
     private Messager messager;
     private Elements elements;
+    private Types types;
 
     /** The checked fields per type, by name, in declaration order. */
     private final Map<Target, Map<String, Field>> targets = new LinkedHashMap<>();
@@ -147,6 +160,9 @@ public abstract class ConstraintProcessor extends AbstractProcessor {
      * Hook for constraint-specific rules on a parameter, e.g. "only
      * CharSequence". Return {@code null} to check it, or a {@link Problem}: the
      * parameter is then reported with it and not checked.
+     * <p>
+     * The annotation's values can be checked here too, e.g. that min isn't greater than
+     * max: {@code parameter.getAnnotation(size.class).min()}.
      */
     protected Problem check(VariableElement parameter) {
         return null;
@@ -185,6 +201,7 @@ public abstract class ConstraintProcessor extends AbstractProcessor {
         filer = processingEnvironment.getFiler();
         messager = processingEnvironment.getMessager();
         elements = processingEnvironment.getElementUtils();
+        types = processingEnvironment.getTypeUtils();
     }
 
     @Override
@@ -212,11 +229,12 @@ public abstract class ConstraintProcessor extends AbstractProcessor {
      * @param name     the parameter name, used in the error message
      * @param accessor the Java expression that reads it from {@code object}
      * @param message  the annotation's message as a Java string literal
+     * @param values   the annotation's other values, as the arguments of the check's constructor
      */
-    private record Field(String name, String accessor, String message) {
+    private record Field(String name, String accessor, String message, String values) {
 
-        String check() {
-            return FIELD_TEMPLATE.formatted(accessor, name, message);
+        String check(String checkName) {
+            return FIELD_TEMPLATE.formatted(accessor, name, message, checkName);
         }
     }
 
@@ -272,7 +290,28 @@ public abstract class ConstraintProcessor extends AbstractProcessor {
             return;
         }
 
-        String message = message(parameter, annotationType);
+        String message = null;
+        List<String> values = new ArrayList<>();
+        Map<? extends ExecutableElement, ? extends AnnotationValue> annotationValues =
+                annotationValues(parameter, annotationType);
+        // the annotation's own order: the map has the values set by the user first
+        for (ExecutableElement element : ElementFilter.methodsIn(annotationType.getEnclosedElements())) {
+            AnnotationValue value = annotationValues.get(element);
+            if (value == null) {
+                return; // a required value is missing: javac reports it
+            }
+            if (element.getSimpleName().contentEquals("message") && value.getValue() instanceof String text) {
+                message = elements.getConstantExpression(text);
+                continue;
+            }
+            String expression = expression(value.getValue(), element.getReturnType());
+            if (expression == null) {
+                error(parameter, at + " has an element of an unsupported type: "
+                        + element.getReturnType() + " " + element.getSimpleName() + "()");
+                return;
+            }
+            values.add(expression);
+        }
         if (message == null) {
             error(parameter, at + " has no String message() element");
             return;
@@ -283,23 +322,44 @@ public abstract class ConstraintProcessor extends AbstractProcessor {
         String className = packageName.isEmpty() ? qualifiedName : qualifiedName.substring(packageName.length() + 1);
 
         targets.computeIfAbsent(new Target(packageName, className), k -> new LinkedHashMap<>())
-                .put(name, new Field(name, accessor, elements.getConstantExpression(message)));
+                .put(name, new Field(name, accessor, message, String.join(", ", values)));
     }
 
-    /** The annotation's {@code message()} on this parameter (its default if not set), or {@code null} if it has none. */
-    private String message(VariableElement parameter, TypeElement annotationType) {
+    /** The values of the annotation on this parameter, defaults included. */
+    private Map<? extends ExecutableElement, ? extends AnnotationValue> annotationValues(
+            VariableElement parameter, TypeElement annotationType) {
         for (AnnotationMirror mirror : parameter.getAnnotationMirrors()) {
             if (mirror.getAnnotationType().asElement().equals(annotationType)) {
-                for (Map.Entry<? extends ExecutableElement, ? extends AnnotationValue> value
-                        : elements.getElementValuesWithDefaults(mirror).entrySet()) {
-                    if (value.getKey().getSimpleName().contentEquals("message")
-                            && value.getValue().getValue() instanceof String message) {
-                        return message;
-                    }
-                }
+                return elements.getElementValuesWithDefaults(mirror);
             }
         }
-        return null;
+        return Map.of();
+    }
+
+    /**
+     * An annotation value as a Java expression of {@code type}, or {@code null} if it can't be
+     * written as one (another annotation).
+     */
+    private String expression(Object value, TypeMirror type) {
+        return switch (value) {
+            case AnnotationMirror nested -> null;
+            case TypeMirror classValue -> types.erasure(classValue) + ".class";
+            case VariableElement constant ->
+                    ((TypeElement) constant.getEnclosingElement()).getQualifiedName() + "." + constant.getSimpleName();
+            case List<?> array when type instanceof ArrayType arrayType -> {
+                TypeMirror component = arrayType.getComponentType();
+                List<String> items = new ArrayList<>();
+                for (Object item : array) {
+                    String expression = expression(((AnnotationValue) item).getValue(), component);
+                    if (expression == null) {
+                        yield null;
+                    }
+                    items.add(expression);
+                }
+                yield "new " + types.erasure(component) + "[] {" + String.join(", ", items) + "}";
+            }
+            default -> elements.getConstantExpression(value);
+        };
     }
 
     /**
@@ -368,14 +428,24 @@ public abstract class ConstraintProcessor extends AbstractProcessor {
     private void writeValidator(Target target, Map<String, Field> fields) {
         String validatorName = target.validatorName(constraintName);
 
+        // values -> the name of the check created with them: check, check2, ...
+        Map<String, String> checks = new LinkedHashMap<>();
+        for (Field field : fields.values()) {
+            checks.putIfAbsent(field.values(), checks.isEmpty() ? "check" : "check" + (checks.size() + 1));
+        }
+
         String source = TEMPLATE.formatted(
                 target.packageName().isEmpty() ? "" : "package " + target.packageName() + ";\n\n",
                 getClass().getName(),
                 target.className(),
                 validatorName,
                 serviceInterface,
-                checker,
-                fields.values().stream().map(Field::check).collect(Collectors.joining()));
+                checks.entrySet().stream()
+                        .map(check -> CHECK_TEMPLATE.formatted(checker, check.getValue(), check.getKey()))
+                        .collect(Collectors.joining()),
+                fields.values().stream()
+                        .map(field -> field.check(checks.get(field.values())))
+                        .collect(Collectors.joining()));
 
         String qualifiedName = target.qualified(validatorName);
         validators.add(qualifiedName);

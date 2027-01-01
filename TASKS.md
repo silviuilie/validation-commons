@@ -5,15 +5,41 @@
 Shared code for the validator libraries (notnull, notBlank, ...). Each
 validator stays its own artifact that users add by hand; this project is a
 dependency of every validator, never something users add themselves.
-notnull is the first validator moved onto it (notnull TASKS.md T-016),
-notBlank second (notBlank TASKS.md T-020).
+notNull, notBlank and notEmpty are built on it.
+
+Tasks for the whole family live here too: new validators that have no project
+yet, and work on several projects (releases, BOM, mirroring). Work on one
+existing project goes in that project's TASKS.md.
 
 ## Active
 
-- [ ] **T-010 Pass the annotation's own values (min, max, regexp, ...) to the check** - processor
-  - verify: repo: grep -rq 'annotationValuesReachTheCheck' validation-processor/src/test/java
-  - notes: ConstraintProcessor only passes message() to the validator, so constraints with parameters (size, min, max, pattern) can't be built on it. Read the annotation's other elements, defaults included, and emit them as constants in the generated code, e.g. as extra arguments of validate(value, name, message, ...) or of the check's constructor. Keep validators without parameters (notnull, notBlank) working unchanged. Test name: annotationValuesReachTheCheck. Needed before size/min/max/pattern; notEmpty doesn't need it.
-  - added: 2026-12-29 by claude
+- [ ] **T-013 Create the size validator** - validators
+  - blocked-by: T-010 - needs min and max from the annotation
+  - verify: manual: a size release is in the group's package registry and its README example works
+  - notes: Own project and TASKS.md, built on commons like notEmpty; close this one once it is published. Same types as notEmpty (text, collections, maps, arrays). First of the new validators: Size is in 43% of the repositories that use Bean Validation (counted 2026-12-29).
+  - added: 2026-12-30 by claude
+
+- [ ] **T-014 Create the min and max validators** - validators
+  - blocked-by: T-010 - needs value from the annotation
+  - verify: manual: min and max releases are in the group's package registry and their README examples work
+  - notes: Own project and TASKS.md, built on commons like notEmpty; close this one once it is published. Usage: Min 36%, Max 26%. To decide: one project or two, and which number types (decimals, BigDecimal).
+  - added: 2026-12-30 by claude
+
+- [ ] **T-015 Create the pattern validator** - validators
+  - blocked-by: T-010 - needs regexp and flags from the annotation
+  - verify: manual: a pattern release is in the group's package registry and its README example works
+  - notes: Own project and TASKS.md, built on commons like notEmpty; close this one once it is published. Usage: 30%. Compile the regular expression once, not per call; an invalid one should be a compile error.
+  - added: 2026-12-30 by claude
+
+- [ ] **T-016 Create the email validator** - validators
+  - verify: manual: an email release is in the group's package registry and its README example works
+  - notes: Own project and TASKS.md, built on commons like notEmpty; close this one once it is published. Usage: 24%. Works without T-010 unless it gets options of its own. To decide: how strict the check is.
+  - added: 2026-12-30 by claude
+
+- [ ] **T-017 Mirror the validation projects to GitHub** - mirroring
+  - verify: manual: main and the release tags of every validation project appear on GitHub after a push to GitLab
+  - notes: One way, GitLab push mirroring, set up by the user: a GitHub organization, one empty repository per project, a fine-grained token (Contents read and write) entered in Settings, Repository, Mirroring repositories. Start with commons. The token expires: note the date.
+  - added: 2026-12-30 by claude
 
 ## Waiting On
 
@@ -42,6 +68,12 @@ notBlank second (notBlank TASKS.md T-020).
     once there are two validators released on commons.
 
 ## Done
+
+- [x] ~~**T-010 Pass the annotation's own values (min, max, regexp, ...) to the check**~~ (2026-12-30) - processor
+  - verify: repo: grep -rq 'annotationValuesReachTheCheck' validation-processor/src/test/java
+  - notes: The annotation's other values (defaults included) go to the constructor of the check, in declaration order; the generated validator has one check per set of values. Validators with only message() generate the same code as with 0.2.0. See "Annotations with values" in the README. Needed before size, min, max and pattern.
+  - added: 2026-12-29 by claude
+  - started: 2026-12-30 by claude
 
 - [x] ~~**T-011 Return a read-only error list, and allocate none for valid objects**~~ (2026-12-29) - processor
   - verify: repo: grep -rq 'resultIsReadOnly' validation-processor/src/test/java

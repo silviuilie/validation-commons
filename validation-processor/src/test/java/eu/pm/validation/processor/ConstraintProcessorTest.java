@@ -7,6 +7,7 @@ import eu.pm.validation.processor.fixture.CheckedProcessor;
 import eu.pm.validation.processor.fixture.CheckedValidatorService;
 import eu.pm.validation.processor.fixture.FilledProcessor;
 import eu.pm.validation.processor.fixture.FilledValidatorService;
+import eu.pm.validation.processor.fixture.LimitedProcessor;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -381,6 +382,71 @@ class ConstraintProcessorTest {
     }
 
     /**
+     * The annotation's own values reach the check's constructor, in the order the annotation
+     * declares them, whatever order they are written in: defaults, constants, text to escape,
+     * enums, classes, arrays (one value without braces too), and every primitive type.
+     */
+    @Test
+    void annotationValuesReachTheCheck() throws Exception {
+        Compilation compilation = compile(JavaFileObjects.forSourceString("demo.Limits", """
+                package demo;
+                import eu.pm.validation.processor.fixture.Limited;
+                import java.util.concurrent.TimeUnit;
+                public record Limits(
+                        @Limited(max = 10) String defaults,
+                        @Limited(max = Limits.MAX, min = -1, message = "is wrong", regexp = "\\\\d+\\\"%s\\\\",
+                                 unit = TimeUnit.HOURS, type = java.util.Map.Entry.class, names = {"x", "y"},
+                                 units = TimeUnit.DAYS, types = {Integer.class, Long.class},
+                                 b = -7, s = -300, l = Long.MIN_VALUE, f = 1.5f, d = Double.NaN, c = '\\'', z = false)
+                        String all) {
+                    static final int MAX = 5 * 4;
+                }
+                """));
+
+        assertThat(compilation).succeeded();
+        ClassLoader classes = classLoader(compilation);
+        assertEquals(List.of(
+                        "defaults is limited [0, 10, .*, DAYS, java.lang.Object, [], [], [], 1, 2, 3, 4.0, 5.0, c, true]",
+                        "all is wrong [-1, 20, \\d+\"%s\\, HOURS, java.util.Map$Entry, [x, y], [DAYS], "
+                                + "[java.lang.Integer, java.lang.Long], -7, -300, -9223372036854775808, 1.5, NaN, ', false]"),
+                validator(classes, "demo.LimitsLimitedValidator").validate(newRecord(classes, "demo.Limits", null, null)));
+    }
+
+    /** One check per set of values, created once with the validator (a pattern is compiled once). */
+    @Test
+    void fieldsWithTheSameValuesShareACheck() throws Exception {
+        Compilation compilation = compile(JavaFileObjects.forSourceString("demo.Shared", """
+                package demo;
+                import eu.pm.validation.processor.fixture.Limited;
+                public record Shared(@Limited(max = 1) String a, @Limited(max = 2) String b,
+                                     @Limited(min = 0, max = 1, message = "differs") String c) {}
+                """));
+
+        assertThat(compilation).succeeded();
+        String source = generatedSource(compilation, "demo.SharedLimitedValidator");
+        assertEquals(2, source.split("new eu.pm.validation.processor.fixture.LimitCheck\\(", -1).length - 1, source);
+
+        ClassLoader classes = classLoader(compilation);
+        List<String> errors = validator(classes, "demo.SharedLimitedValidator")
+                .validate(newRecord(classes, "demo.Shared", null, null, null));
+        assertEquals(List.of("a is limited [0, 1", "b is limited [0, 2", "c differs [0, 1"),
+                errors.stream().map(e -> e.substring(0, e.indexOf(", .*"))).toList());
+    }
+
+    /** The check() hook can read the values, to reject those that make no sense. */
+    @Test
+    void checkHookSeesTheAnnotationValues() {
+        Compilation compilation = compile(JavaFileObjects.forSourceString("demo.Wrong", """
+                package demo;
+                import eu.pm.validation.processor.fixture.Limited;
+                public record Wrong(@Limited(min = 3, max = 2) String name) {}
+                """));
+
+        assertThat(compilation).failed();
+        assertThat(compilation).hadErrorContaining("@Limited min 3 is greater than max 2");
+    }
+
+    /**
      * Two validator libraries in one build: each writes its own validators and its
      * own services file (a shared file would fail with "Attempt to reopen a file").
      */
@@ -446,7 +512,7 @@ class ConstraintProcessorTest {
     // --- helpers ---
 
     private static Processor[] processors() {
-        return new Processor[]{new CheckedProcessor(), new FilledProcessor()};
+        return new Processor[]{new CheckedProcessor(), new FilledProcessor(), new LimitedProcessor()};
     }
 
     private static Compilation compile(JavaFileObject... sources) {

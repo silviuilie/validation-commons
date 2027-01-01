@@ -52,7 +52,7 @@ five small classes, in its own package (`eu.pm.validation.xyz`; package
 | class | what |
 |---|---|
 | `xyz` | the annotation: `@Target(PARAMETER)`, `@Retention(SOURCE)`, with `String message() default "..."` |
-| `xyzValidator` | the check: public, no-argument constructor, `List<String> validate(Object value, String name, String message)` |
+| `xyzValidator` | the check: public, `List<String> validate(Object value, String name, String message)`, constructor as below |
 | `XyzValidatorService<T>` | an empty interface extending `ValidatorService<T>`; the generated validators implement it |
 | `XyzProvider` | `implements ValidatorProvider`, returns `ServiceLoader.load(XyzValidatorService.class)`'s services |
 | `xyzProcessor` | `extends ConstraintProcessor`, see below |
@@ -86,6 +86,30 @@ finds how to read each value back (record accessor, getter, field), and
 generates `PersonXyzValidator` plus the user's
 `META-INF/services/eu.pm.validation.xyz.XyzValidatorService`. Each validator
 writes its own services file, so several validators work in one build.
+
+### Annotations with values
+
+Values other than `message()` go to the constructor of the check, in the order
+the annotation declares them:
+
+```java
+public @interface xyz {
+    int min() default 0;
+    int max();
+    String message() default "...";
+}
+
+public class xyzValidator {
+    public xyzValidator(int min, int max) { ... }   // no-argument if there is only message()
+```
+
+A generated validator creates one check per set of values and shares it between
+fields and threads: prepare what is expensive in the constructor (e.g. compile a
+regular expression), and don't change the check afterwards. Every type an
+annotation allows works, except another annotation.
+
+To reject values at compile time (`min` greater than `max`), read them in the
+processor's `check(parameter)`: `parameter.getAnnotation(xyz.class).min()`.
 
 ### pom
 
