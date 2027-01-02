@@ -16,24 +16,25 @@ existing project goes in that project's TASKS.md.
 - [ ] **T-013 Create the size validator** - validators
   - blocked-by: T-010 - needs min and max from the annotation
   - verify: manual: a size release is in the group's package registry and its README example works
-  - notes: Own project and TASKS.md, built on commons like notEmpty; close this one once it is published. Same types as notEmpty (text, collections, maps, arrays). First of the new validators: Size is in 43% of the repositories that use Bean Validation (counted 2026-12-29).
+  - notes: Own project and TASKS.md, built on commons like notEmpty; close this one once it is published. @size(min, max), min 0 and max unlimited by default; needs commons 0.3.0. Same types as notEmpty (text, collections, maps, arrays), anything else is a compile error. null is valid, as in Jakarta: say so in the README, since notBlank and notEmpty reject it. Compile errors for negative values and min greater than max. Message "size must be between 1 and 10", with {min} and {max} usable in a custom one. TCK values test as in notEmpty (TckValuesTest), from SizeConstraintTest. First of the new validators: Size is in 43% of the repositories that use Bean Validation (counted 2026-12-29).
   - added: 2026-12-30 by claude
+  - started: 2027-01-02 by claude
 
 - [ ] **T-014 Create the min and max validators** - validators
   - blocked-by: T-010 - needs value from the annotation
   - verify: manual: min and max releases are in the group's package registry and their README examples work
-  - notes: Own project and TASKS.md, built on commons like notEmpty; close this one once it is published. Usage: Min 36%, Max 26%. To decide: one project or two, and which number types (decimals, BigDecimal).
+  - notes: Own project and TASKS.md, built on commons like notEmpty; close this one once it is published. Usage: Min 36%, Max 26%. null is valid. TCK values test as in notEmpty (TckValuesTest), from MinMaxConstraintsTest: byte, short, int, long, their wrappers, BigDecimal and BigInteger. To decide: one project or two, and whether double and float are allowed (Jakarta leaves them out because of rounding).
   - added: 2026-12-30 by claude
 
 - [ ] **T-015 Create the pattern validator** - validators
   - blocked-by: T-010 - needs regexp and flags from the annotation
   - verify: manual: a pattern release is in the group's package registry and its README example works
-  - notes: Own project and TASKS.md, built on commons like notEmpty; close this one once it is published. Usage: 30%. Compile the regular expression once, not per call; an invalid one should be a compile error.
+  - notes: Own project and TASKS.md, built on commons like notEmpty; close this one once it is published. Usage: 30%. Compile the regular expression once, not per call; an invalid one should be a compile error. null is valid. TCK values test as in notEmpty (TckValuesTest), from PatternConstraintTest.
   - added: 2026-12-30 by claude
 
 - [ ] **T-016 Create the email validator** - validators
   - verify: manual: an email release is in the group's package registry and its README example works
-  - notes: Own project and TASKS.md, built on commons like notEmpty; close this one once it is published. Usage: 24%. Works without T-010 unless it gets options of its own. To decide: how strict the check is.
+  - notes: Own project and TASKS.md, built on commons like notEmpty; close this one once it is published. Usage: 24%. Works without T-010 unless it gets options of its own. null is valid. TCK values test as in notEmpty (TckValuesTest), from EmailConstraintTest, which mostly tests a regexp() element, also on StringBuilder. To decide: how strict the check is, and whether to have regexp() (then it needs commons 0.3.0).
   - added: 2026-12-30 by claude
 
 - [ ] **T-017 Mirror the validation projects to GitHub** - mirroring
@@ -66,6 +67,11 @@ existing project goes in that project's TASKS.md.
     validation-api, notNull, notBlank, notEmpty at matching versions). Users import
     it once, then add the validators they want without versions. Worth it
     once there are two validators released on commons.
+
+- [ ] **T-018 Reconsider the annotation names: distinct from Jakarta's, not only in case** - naming
+  - verify: manual: the user has decided on the names; if they change, each rename has its own task in its project
+  - notes: Decided 2027-01-01: keep the Jakarta names in lowercase for now. Why reconsider: @notNull next to @NotNull suggests a Jakarta constraint, but ours has source retention and no groups or payload, so Hibernate Validator and Spring ignore it. Proposal, now -> new: notNull -> required; notBlank -> hasText; notEmpty -> hasContent; size -> hasSize; min -> atLeast; max -> atMost; pattern -> matches; email -> emailAddress. A rename also changes the package, the artifact and the GitLab project, so it gets more expensive with every release.
+  - added: 2027-01-01 by claude
 
 ## Done
 

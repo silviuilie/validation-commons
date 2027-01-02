@@ -87,6 +87,10 @@ generates `PersonXyzValidator` plus the user's
 `META-INF/services/eu.pm.validation.xyz.XyzValidatorService`. Each validator
 writes its own services file, so several validators work in one build.
 
+If Jakarta Validation has the same constraint, add a `TckValuesTest` that checks
+the values its [TCK](https://github.com/jakartaee/validation-tck) uses and
+expects the same results; notEmpty's is an example.
+
 ### Annotations with values
 
 Values other than `message()` go to the constructor of the check, in the order
@@ -110,6 +114,8 @@ annotation allows works, except another annotation.
 
 To reject values at compile time (`min` greater than `max`), read them in the
 processor's `check(parameter)`: `parameter.getAnnotation(xyz.class).min()`.
+Catch `AnnotationTypeMismatchException` there and return an error: `min()` throws it
+if the user's value is an undefined constant. size's processor is an example.
 
 ### pom
 
