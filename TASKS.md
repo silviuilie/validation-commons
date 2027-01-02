@@ -13,13 +13,6 @@ existing project goes in that project's TASKS.md.
 
 ## Active
 
-- [ ] **T-013 Create the size validator** - validators
-  - blocked-by: T-010 - needs min and max from the annotation
-  - verify: manual: a size release is in the group's package registry and its README example works
-  - notes: Own project and TASKS.md, built on commons like notEmpty; close this one once it is published. @size(min, max), min 0 and max unlimited by default; needs commons 0.3.0. Same types as notEmpty (text, collections, maps, arrays), anything else is a compile error. null is valid, as in Jakarta: say so in the README, since notBlank and notEmpty reject it. Compile errors for negative values and min greater than max. Message "size must be between 1 and 10", with {min} and {max} usable in a custom one. TCK values test as in notEmpty (TckValuesTest), from SizeConstraintTest. First of the new validators: Size is in 43% of the repositories that use Bean Validation (counted 2026-12-29).
-  - added: 2026-12-30 by claude
-  - started: 2027-01-02 by claude
-
 - [ ] **T-014 Create the min and max validators** - validators
   - blocked-by: T-010 - needs value from the annotation
   - verify: manual: min and max releases are in the group's package registry and their README examples work
@@ -74,6 +67,14 @@ existing project goes in that project's TASKS.md.
   - added: 2027-01-01 by claude
 
 ## Done
+
+- [x] ~~**T-013 Create the size validator**~~ (2027-01-02) - validators
+  - blocked-by: T-010 - needs min and max from the annotation
+  - verify: manual: a size release is in the group's package registry and its README example works
+  - notes: Own project and TASKS.md, built on commons like notEmpty; close this one once it is published. @size(min, max), min 0 and max unlimited by default; needs commons 0.3.0. Same types as notEmpty (text, collections, maps, arrays), anything else is a compile error. null is valid, as in Jakarta: say so in the README, since notBlank and notEmpty reject it. Compile errors for negative values and min greater than max. Message "size must be between 1 and 10", with {min} and {max} usable in a custom one. TCK values test as in notEmpty (TckValuesTest), from SizeConstraintTest. First of the new validators: Size is in 43% of the repositories that use Bean Validation (counted 2026-12-29).
+  - added: 2026-12-30 by claude
+  - started: 2027-01-02 by claude
+  - confirmed: manual by user 2027-01-02
 
 - [x] ~~**T-010 Pass the annotation's own values (min, max, regexp, ...) to the check**~~ (2026-12-30) - processor
   - verify: repo: grep -rq 'annotationValuesReachTheCheck' validation-processor/src/test/java
